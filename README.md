@@ -1,6 +1,6 @@
 # Unicornio Dev
 
-Asistente de desarrollo con IA para arquitectura, refactor, debug, seguridad y performance.
+Asistente de desarrollo con IA para arquitectura, refactor, debug, seguridad, performance y UI/screens.
 
 ## Stack
 
@@ -104,8 +104,18 @@ unicornio refactor ./backend          # carpeta completa
 unicornio debug --error "KeyError: id" --file src/main.py
 unicornio audit src/
 unicornio performance src/handlers.py
+unicornio screens ./screenshots                 # auditoría local (sin API)
+unicornio screens ./screenshots --ai            # + Claude (requiere login)
+unicornio screens ./screenshots --ai -p "SaaS"  # + contexto de producto
 unicornio history --limit 10
 unicornio logout
+```
+
+OCR opcional (recomendado para `screens`):
+
+```bash
+pip install 'unicornio-dev[ocr]'
+# o: pip install rapidocr-onnxruntime
 ```
 
 Variables de entorno:
@@ -128,8 +138,9 @@ unicornio architect "Mi App" -d "descripción" --path ./backend
 
 | Método | Ruta | Descripción |
 |--------|------|-------------|
-| POST | `/api/v2/analyze` | Análisis con múltiples archivos |
+| POST | `/api/v2/analyze` | Análisis con múltiples archivos (`architect`, `refactor`, `debug`, `security`, `performance`, `ui`) |
 | POST | `/api/v2/analyze/stream` | Igual, con respuesta SSE en tiempo real |
+| POST | `/api/v2/screens/audit` | Auditoría de capturas (OCR/calidad; `enrich_ai` opcional) |
 
 ## Extensión VS Code / Cursor (Fase 4)
 

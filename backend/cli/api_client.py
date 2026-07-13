@@ -113,6 +113,9 @@ class UnicornioClient:
         data = self._request("POST", "/api/v2/analyze", payload)
         return data["result"]
 
+    def screens_audit(self, payload: dict) -> dict:
+        return self._request("POST", "/api/v2/screens/audit", payload)
+
     def analyze_v2_stream(self, payload: dict) -> str:
         try:
             with httpx.stream(

@@ -238,6 +238,102 @@ def performance(
 
 
 @app.command()
+def screens(
+    folder: Path = typer.Argument(..., help="Carpeta con capturas PNG/JPG"),
+    recursive: bool = typer.Option(False, "--recursive", "-r", help="Buscar en subcarpetas"),
+    no_ocr: bool = typer.Option(False, "--no-ocr", help="Solo calidad visual (sin OCR)"),
+    ai: bool = typer.Option(
+        False,
+        "--ai",
+        help="Enriquecer con Claude vía API (module=ui / screens/audit)",
+    ),
+    product: str = typer.Option("", "--product", "-p", help="Contexto de producto para --ai"),
+    out: Path | None = typer.Option(None, "--out", "-o", help="Guardar reporte markdown"),
+) -> None:
+    """Audita capturas de UI localmente (OCR/calidad). Opcional: --ai."""
+    if not folder.exists() or not folder.is_dir():
+        console.print(f"[red]Carpeta no encontrada: {folder}[/red]")
+        raise typer.Exit(1)
+
+    from app.services.screens_audit import audit_folder
+
+    try:
+        report = audit_folder(folder, recursive=recursive, do_ocr=not no_ocr)
+    except Exception as exc:  # noqa: BLE001
+        console.print(f"[red]Auditoría local falló: {exc}[/red]")
+        raise typer.Exit(1) from exc
+
+    md = report.to_markdown()
+    if out:
+        out.write_text(md, encoding="utf-8")
+        console.print(f"[dim]Reporte guardado: {out}[/dim]")
+
+    table = Table(title="UI / Screenshot Audit")
+    table.add_column("Screen")
+    table.add_column("Status")
+    table.add_column("Viewport")
+    table.add_column("Size")
+    table.add_column("OCR")
+    for f in report.findings:
+        color = {"ok": "green", "warn": "yellow", "fail": "red"}.get(f.status, "white")
+        table.add_row(
+            f.name,
+            f"[{color}]{f.status}[/{color}]",
+            f.viewport,
+            f"{f.width}×{f.height}",
+            str(f.ocr_lines),
+        )
+    console.print(table)
+    console.print(f"\n[bold]{report.summary}[/bold]")
+    console.print(f"[dim]OCR backend: {report.ocr_backend}[/dim]")
+
+    if not ai:
+        return
+
+    import base64
+
+    from app.services.screens_audit import iter_image_paths
+
+    images = []
+    for path in iter_image_paths(folder, recursive=recursive):
+        images.append(
+            {
+                "name": path.name,
+                "content_base64": base64.b64encode(path.read_bytes()).decode("ascii"),
+            }
+        )
+    if not images:
+        console.print("[yellow]No hay imágenes para enviar a la API.[/yellow]")
+        raise typer.Exit(1)
+
+    try:
+        client = _client()
+        if product:
+            data = client.screens_audit(
+                {"images": images, "do_ocr": not no_ocr, "enrich_ai": False}
+            )
+            result = client.analyze_v2(
+                {
+                    "module": "ui",
+                    "files": [{"path": "screens_audit.md", "content": data["report_markdown"]}],
+                    "context": {"description": product, "language": "ui"},
+                }
+            )
+            _print_result("UX / UI (Claude)", result)
+        else:
+            data = client.screens_audit(
+                {"images": images, "do_ocr": not no_ocr, "enrich_ai": True}
+            )
+            if data.get("ai_result"):
+                _print_result("UX / UI (Claude)", data["ai_result"])
+            else:
+                console.print("[yellow]API no devolvió enrich AI.[/yellow]")
+    except (ApiError, ValueError) as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(1) from exc
+
+
+@app.command()
 def history(
     limit: int = typer.Option(20, "--limit", "-n", min=1, max=200),
 ) -> None:

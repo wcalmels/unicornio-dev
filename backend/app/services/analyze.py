@@ -4,6 +4,7 @@ from app.prompts import (
     performance_prompt,
     refactor_prompt,
     security_prompt,
+    ui_prompt,
 )
 from app.schemas.v2 import AnalyzeRequestV2
 from app.services.context import bundle_file_contents, detect_language_from_path
@@ -14,6 +15,8 @@ def _resolve_language(req: AnalyzeRequestV2) -> str:
         return req.context.language
     if req.files:
         return detect_language_from_path(req.files[0].path)
+    if req.module == "ui":
+        return "ui"
     return "python"
 
 
@@ -47,6 +50,12 @@ def build_analyze_prompt(req: AnalyzeRequestV2) -> tuple[str, str]:
         prompt = security_prompt(language, bundled)
     elif req.module == "performance":
         prompt = performance_prompt(language, bundled)
+    elif req.module == "ui":
+        report = bundled or req.context.extra
+        if not report.strip():
+            raise ValueError("ui requiere report_markdown en files o context.extra")
+        prompt = ui_prompt(report, product_context=req.context.description)
+        language = "ui"
     else:
         raise ValueError(f"Módulo no soportado: {req.module}")
 

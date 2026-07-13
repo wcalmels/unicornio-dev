@@ -2,7 +2,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-ModuleType = Literal["architect", "refactor", "debug", "security", "performance"]
+ModuleType = Literal["architect", "refactor", "debug", "security", "performance", "ui"]
 
 
 class SourceFile(BaseModel):
