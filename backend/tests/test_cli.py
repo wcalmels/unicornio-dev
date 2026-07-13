@@ -110,3 +110,23 @@ def test_config_command(runner, config_file):
     assert result.exit_code == 0
     saved = json.loads(config_file.read_text())
     assert saved["api_url"] == "https://api.example.com"
+
+
+def test_screens_local_no_login(runner, config_file, tmp_path):
+    from PIL import Image
+
+    img = Image.new("RGB", (640, 480), color=(30, 30, 30))
+    pixels = img.load()
+    for y in range(0, 480, 4):
+        for x in range(0, 640, 6):
+            pixels[x, y] = ((x * 3) % 255, (y * 5) % 255, 90)
+    shot = tmp_path / "home.png"
+    img.save(shot)
+
+    result = runner.invoke(
+        __import__("cli.main", fromlist=["app"]).app,
+        ["screens", str(tmp_path), "--no-ocr"],
+    )
+    assert result.exit_code == 0
+    assert "Screenshot Audit" in result.stdout or "home.png" in result.stdout
+

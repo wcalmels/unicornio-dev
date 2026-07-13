@@ -122,6 +122,28 @@ Authorization: Bearer <API_KEY>
 }
 ```
 
+## API v2
+
+Base URL: `http://localhost:8000/api/v2`
+
+### `POST /analyze`
+
+Módulos: `architect`, `refactor`, `debug`, `security`, `performance`, `ui`.
+
+Para `ui`, envía el reporte markdown en `files` o `context.extra`.
+
+### `POST /screens/audit`
+
+Auditoría de capturas (Pillow + OCR opcional). Auth JWT requerida.
+
+```json
+{
+  "images": [{"name": "home.png", "content_base64": "..."}],
+  "do_ocr": true,
+  "enrich_ai": false
+}
+```
+
 ## Errores comunes
 
 | Código | Significado |
